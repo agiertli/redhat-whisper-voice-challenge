@@ -60,6 +60,7 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- if not (get $phrases $required) -}}{{ fail "Choose game.requiredLanguage explicitly (installer: --language cs/sk/en); language must have challenge phrases" }}{{- end -}}
 {{- if not (get $languages $required) -}}{{ fail "Required language missing from languageInfo" }}{{- end -}}
 {{- if not (has .Values.asr.backend (list "whisper" "cohere" "dual")) -}}{{ fail "asr.backend must be whisper, cohere or dual" }}{{- end -}}
+{{- if and (ne .Values.asr.backend "dual") (lt (float64 .Values.gpu.memoryUtilization) 0.5) -}}{{ fail "gpu.memoryUtilization below 0.5 is only allowed with asr.backend=dual (shared GPU)" }}{{- end -}}
 {{- if eq .Values.asr.backend "dual" -}}
 {{- if not .Values.cohere.languages -}}{{ fail "asr.backend=dual requires cohere.languages" }}{{- end -}}
 {{- range $language := .Values.cohere.languages -}}
