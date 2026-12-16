@@ -59,12 +59,33 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- $required := .Values.game.requiredLanguage -}}
 {{- if not (get $phrases $required) -}}{{ fail "Choose game.requiredLanguage explicitly (installer: --language cs/sk/en); language must have challenge phrases" }}{{- end -}}
 {{- if not (get $languages $required) -}}{{ fail "Required language missing from languageInfo" }}{{- end -}}
+{{- if not (has .Values.asr.backend (list "whisper" "cohere")) -}}{{ fail "asr.backend must be whisper or cohere" }}{{- end -}}
+{{- $supported := ternary .Values.cohere.supportedLanguages list (eq .Values.asr.backend "cohere") -}}
+{{- if and $supported (not (has $required $supported)) -}}{{ fail (printf "game.requiredLanguage %s is not supported by asr.backend=cohere" $required) }}{{- end -}}
 {{- range $difficulty := list "easy" "medium" "hard" -}}
 {{- $pool := get $pools $difficulty -}}
 {{- if not $pool -}}{{ fail (printf "Empty difficulty pool: %s" $difficulty) }}{{- end -}}
 {{- range $language := $pool -}}
 {{- if not (get $phrases $language) -}}{{ fail (printf "No phrases for pool language: %s" $language) }}{{- end -}}
 {{- if not (get $languages $language) -}}{{ fail (printf "No languageInfo for: %s" $language) }}{{- end -}}
+{{- if and $supported (not (has $language $supported)) -}}{{ fail (printf "Pool language %s is not supported by asr.backend=cohere" $language) }}{{- end -}}
 {{- end -}}
 {{- end -}}
+{{- end -}}
+
+{{/* ASR backend endpoint. whisper = chart-managed KServe vLLM; cohere = experimental upstream vLLM Deployment. */}}
+{{- define "whisper-ui.asrModelName" -}}
+{{- if eq .Values.asr.backend "cohere" -}}{{ .Values.cohere.servedModelName }}{{- else -}}{{ .Values.whisperApi.modelName }}{{- end -}}
+{{- end -}}
+
+{{- define "whisper-ui.asrBaseUrl" -}}
+{{- if eq .Values.asr.backend "cohere" -}}
+http://{{ .Values.cohere.servedModelName }}.{{ include "whisper-ui.namespace" . }}.svc.cluster.local:8080/v1
+{{- else -}}
+http://{{ .Values.whisperApi.modelName }}-metrics.{{ include "whisper-ui.namespace" . }}.svc.cluster.local:8080/v1
+{{- end -}}
+{{- end -}}
+
+{{- define "whisper-ui.asrDisplayName" -}}
+{{- if eq .Values.asr.backend "cohere" -}}{{ .Values.cohere.displayName }}{{- else -}}{{ .Values.whisperApi.displayName }}{{- end -}}
 {{- end -}}

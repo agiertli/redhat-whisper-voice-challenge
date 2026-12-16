@@ -8,9 +8,9 @@ metadata:
     {{- include "whisper-ui.labels" . | nindent 4 }}
 data:
   GUNICORN_CMD_ARGS: {{ .Values.server.gunicornArgs | quote }}
-  WHISPER_API_URL: "http://{{ .Values.whisperApi.modelName }}-metrics.{{ include "whisper-ui.namespace" . }}.svc.cluster.local:8080/v1/audio/transcriptions"
-  WHISPER_MODEL_NAME: {{ .Values.whisperApi.modelName | quote }}
-  MODEL_DISPLAY_NAME: {{ .Values.whisperApi.displayName | quote }}
+  WHISPER_API_URL: "{{ include "whisper-ui.asrBaseUrl" . }}/audio/transcriptions"
+  WHISPER_MODEL_NAME: {{ include "whisper-ui.asrModelName" . | quote }}
+  MODEL_DISPLAY_NAME: {{ include "whisper-ui.asrDisplayName" . | quote }}
   TOURNAMENT_ENABLED: {{ if hasKey .Values.tournament "enabled" }}{{ .Values.tournament.enabled | quote }}{{ else }}"true"{{ end }}
   REGISTRATION_MODE: {{ .Values.registration.mode | quote }}
   CONFERENCE_NAME: {{ .Values.conference.name | quote }}

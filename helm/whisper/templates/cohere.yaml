@@ -1,0 +1,103 @@
+{{- if eq .Values.asr.backend "cohere" }}
+# EXPERIMENTAL: Cohere Transcribe on the upstream vLLM image. Not a Red Hat supported runtime.
+# The kserve label lets the UI GPU-metrics lookup (by WHISPER_MODEL_NAME) find this pod.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.cohere.servedModelName }}
+  namespace: {{ include "whisper-ui.namespace" . }}
+  labels:
+    app: cohere-asr
+    {{- include "whisper-ui.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: cohere-asr
+  template:
+    metadata:
+      labels:
+        app: cohere-asr
+        serving.kserve.io/inferenceservice: {{ .Values.cohere.servedModelName }}
+    spec:
+      nodeSelector:
+        {{- toYaml .Values.model.nodeSelector | nindent 8 }}
+      tolerations:
+      - effect: NoSchedule
+        key: nvidia.com/gpu
+        operator: Exists
+      containers:
+      - name: vllm
+        image: {{ .Values.cohere.image }}
+        args:
+        - {{ .Values.cohere.model }}
+        - --served-model-name={{ .Values.cohere.servedModelName }}
+        - --trust-remote-code
+        - --port=8080
+        - --gpu-memory-utilization={{ .Values.gpu.memoryUtilization }}
+        env:
+        - {name: HF_HOME, value: /cache/hf}
+        - {name: HOME, value: /cache/home}
+        - {name: XDG_CACHE_HOME, value: /cache/xdg}
+        - {name: VLLM_USE_V2_MODEL_RUNNER, value: "1"}
+        - {name: VLLM_MAX_AUDIO_PREPROCESS_WORKERS, value: "3"}
+        ports:
+        - containerPort: 8080
+          name: http
+        resources:
+          {{- toYaml .Values.cohere.resources | nindent 10 }}
+        startupProbe:
+          httpGet: {path: /health, port: 8080}
+          periodSeconds: 10
+          failureThreshold: 120
+        readinessProbe:
+          httpGet: {path: /health, port: 8080}
+          periodSeconds: 10
+        volumeMounts:
+        - {name: cache, mountPath: /cache}
+        - {name: shm, mountPath: /dev/shm}
+      volumes:
+      - name: cache
+        emptyDir:
+          sizeLimit: {{ .Values.cohere.cacheSize }}
+      - name: shm
+        emptyDir:
+          medium: Memory
+          sizeLimit: 4Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.cohere.servedModelName }}
+  namespace: {{ include "whisper-ui.namespace" . }}
+  labels:
+    {{- include "whisper-ui.labels" . | nindent 4 }}
+spec:
+  selector:
+    app: cohere-asr
+  ports:
+  - name: http
+    port: 8080
+    targetPort: 8080
+{{- if .Values.cohere.route.enabled }}
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: {{ .Values.cohere.servedModelName }}
+  namespace: {{ include "whisper-ui.namespace" . }}
+  labels:
+    {{- include "whisper-ui.labels" . | nindent 4 }}
+spec:
+  to:
+    kind: Service
+    name: {{ .Values.cohere.servedModelName }}
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+{{- end }}
+{{- end }}

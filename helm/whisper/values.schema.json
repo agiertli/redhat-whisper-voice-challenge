@@ -138,6 +138,18 @@
           ]
         }
       }
+    },
+    "asr": {
+      "type": "object",
+      "properties": {
+        "backend": {
+          "type": "string",
+          "enum": [
+            "whisper",
+            "cohere"
+          ]
+        }
+      }
     }
   }
 }

@@ -5,6 +5,10 @@ metadata:
     opendatahub.io/model-type: generative
     openshift.io/display-name: {{ .Values.whisperApi.modelName }}
     security.opendatahub.io/enable-auth: "false"
+    {{- if eq .Values.asr.backend "cohere" }}
+    # Whisper is kept defined but stopped (0 pods) while the Cohere experiment owns the GPU.
+    serving.kserve.io/stop: "true"
+    {{- end }}
     serving.kserve.io/deploymentMode: RawDeployment
   labels:
     networking.kserve.io/visibility: exposed

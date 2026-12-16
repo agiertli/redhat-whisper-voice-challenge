@@ -26,7 +26,7 @@ spec:
         - -c
         - |
           import urllib.request, time, sys
-          url = "http://{{ .Values.whisperApi.modelName }}-metrics.{{ include "whisper-ui.namespace" . }}.svc.cluster.local:8080/v1/models"
+          url = "{{ include "whisper-ui.asrBaseUrl" . }}/models"
           deadline = time.monotonic() + {{ sub .Values.warmup.deadlineSeconds 180 }}
           i = 0
           while time.monotonic() < deadline:
@@ -74,10 +74,10 @@ spec:
           body += wav + b'\r\n'
           body += b'--' + boundary + b'\r\n'
           body += b'Content-Disposition: form-data; name="model"\r\n\r\n'
-          body += b'{{ .Values.whisperApi.modelName }}\r\n'
+          body += b'{{ include "whisper-ui.asrModelName" . }}\r\n'
           body += b'--' + boundary + b'--\r\n'
 
-          url = "http://{{ .Values.whisperApi.modelName }}-metrics.{{ include "whisper-ui.namespace" . }}.svc.cluster.local:8080/v1/audio/transcriptions"
+          url = "{{ include "whisper-ui.asrBaseUrl" . }}/audio/transcriptions"
           req = urllib.request.Request(url, data=body, method='POST')
           req.add_header('Content-Type', 'multipart/form-data; boundary=' + boundary.decode())
 

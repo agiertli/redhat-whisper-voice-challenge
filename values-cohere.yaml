@@ -1,0 +1,13 @@
+# EXPERIMENT overlay: Cohere Transcribe 2.0 replaces Whisper; only Cohere-supported
+# languages that also have game phrases (el and vi have none yet).
+asr:
+  backend: cohere
+cohere:
+  route:
+    enabled: true
+difficultyPools: |
+  {
+    "easy": ["en", "de", "es", "fr", "pl"],
+    "medium": ["en", "de", "es", "fr", "pl", "it", "pt", "nl"],
+    "hard": ["en", "de", "es", "fr", "pl", "it", "pt", "nl", "ja", "ko", "ar", "zh"]
+  }

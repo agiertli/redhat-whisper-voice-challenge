@@ -45,6 +45,31 @@ whisperApi:
   modelName: "whisper"
   displayName: "RedHatAI/whisper-large-v3-FP8-dynamic"
 
+# ASR backend: whisper (default, Red Hat AI Inference Server via KServe) or
+# cohere (EXPERIMENTAL, upstream vLLM image, 14 languages; Whisper is stopped).
+asr:
+  backend: whisper
+
+cohere:
+  image: "docker.io/vllm/vllm-openai:cohere-asr-v2"
+  model: "CohereLabs/cohere-transcribe-2.0-vllm"
+  servedModelName: "cohere"
+  displayName: "CohereLabs/cohere-transcribe-2.0"
+  # Render fails if a game/pool language is outside this list while backend=cohere.
+  supportedLanguages: ["ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "vi", "zh"]
+  cacheSize: 40Gi
+  route:
+    enabled: false
+  resources:
+    requests:
+      cpu: "2"
+      memory: 16Gi
+      nvidia.com/gpu: "1"
+    limits:
+      cpu: "4"
+      memory: 24Gi
+      nvidia.com/gpu: "1"
+
 conference:
   name: "Red Hat Whisper Voice Challenge"
 
