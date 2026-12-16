@@ -9,6 +9,7 @@ gpu:
   memoryUtilization: "0.35"   # Whisper share of the GPU
 cohere:
   gpuMemoryUtilization: "0.30"
+  kvCacheMemoryBytes: "2147483648"   # 2 GiB ~ 14k tokens ~ 140 concurrent booth clips
   languages: ["en", "de", "es", "fr", "it", "pt", "pl", "nl", "ja", "ko", "ar", "zh"]
   route:
     enabled: true

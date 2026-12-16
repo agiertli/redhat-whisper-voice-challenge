@@ -37,6 +37,10 @@ spec:
         - --trust-remote-code
         - --port=8080
         - --gpu-memory-utilization={{ .Values.cohere.gpuMemoryUtilization | default .Values.gpu.memoryUtilization }}
+        {{- with .Values.cohere.kvCacheMemoryBytes }}
+        # Fixed KV cache: this vLLM build otherwise grows past gpu-memory-utilization.
+        - --kv-cache-memory-bytes={{ . }}
+        {{- end }}
         env:
         - {name: HF_HOME, value: /cache/hf}
         - {name: HOME, value: /cache/home}

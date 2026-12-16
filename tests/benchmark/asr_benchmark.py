@@ -51,8 +51,10 @@ def transcribe(ui, lang, wav):
     start = time.perf_counter()
     first = None
     text = ''
+    model = None
     try:
         with urllib.request.urlopen(req, timeout=120, context=CTX) as resp:
+            model = resp.headers.get('X-ASR-Model')
             for raw in resp:
                 line = raw.decode().strip()
                 if not line.startswith('data: '):
@@ -64,9 +66,9 @@ def transcribe(ui, lang, wav):
                 if event.get('done'):
                     break
     except urllib.error.HTTPError as error:
-        return None, None, f'HTTP {error.code}: {error.read().decode()[:160]}'
+        return None, None, f'HTTP {error.code}: {error.read().decode()[:160]}', None
     end = time.perf_counter()
-    return text.strip(), ((first or end) - start, end - start), None
+    return text.strip(), ((first or end) - start, end - start), None, model
 
 
 def accuracy(ui, lang, phrase, text):
@@ -87,22 +89,22 @@ def main():
     for lang in langs:
         for i, phrase in enumerate(phrases[lang]):
             wav = synthesize(lang, i, phrase, cache)
-            text, timing, error = transcribe(ui, lang, wav)
+            text, timing, error, model = transcribe(ui, lang, wav)
             acc = accuracy(ui, lang, phrase, text) if text is not None else 0.0
-            rows.append({'lang': lang, 'phrase': phrase, 'text': text, 'error': error, 'accuracy': acc,
+            rows.append({'lang': lang, 'model': model, 'phrase': phrase, 'text': text, 'error': error, 'accuracy': acc,
                          'ttft_s': timing and round(timing[0], 3), 'total_s': timing and round(timing[1], 3)})
             print(f'{lang} {acc:5.2f} {timing[1] if timing else 0:5.2f}s  {phrase!r} -> {text if error is None else error!r}',
                   flush=True)
     out = f'/tmp/asr-bench-{label}.json'
     json.dump(rows, open(out, 'w'), ensure_ascii=False, indent=1)
-    print(f'\n{label}: lang  n  mean_acc  win@0.80  p50_total  p95_total')
+    print(f'\n{label}: lang  n  mean_acc  win@0.80  p50_total  p95_total  model(s)')
     for lang in langs + ['ALL']:
         r = [x for x in rows if lang in ('ALL', x['lang'])]
         t = sorted(x['total_s'] for x in r if x['total_s'])
         p95 = t[min(len(t) - 1, int(0.95 * len(t)))] if t else 0
         print(f'{lang:>4} {len(r):3d}  {statistics.mean(x["accuracy"] for x in r):7.3f}  '
               f'{sum(x["accuracy"] >= 0.80 for x in r) / len(r):7.0%}  '
-              f'{statistics.median(t) if t else 0:8.2f}s {p95:8.2f}s')
+              f'{statistics.median(t) if t else 0:8.2f}s {p95:8.2f}s  {",".join(sorted({str(x["model"]) for x in r}))}')
     print(f'raw results: {out}')
 
 

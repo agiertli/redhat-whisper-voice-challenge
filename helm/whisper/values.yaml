@@ -62,6 +62,8 @@ cohere:
   languages: []
   # Empty uses gpu.memoryUtilization; set both explicitly when sharing one GPU.
   gpuMemoryUtilization: ""
+  # Hard KV cache size in bytes; required when sharing a GPU (the soft cap alone can overgrow).
+  kvCacheMemoryBytes: ""
   cacheSize: 40Gi
   route:
     enabled: false
