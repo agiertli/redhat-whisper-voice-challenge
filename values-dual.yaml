@@ -1,0 +1,14 @@
+# EXPERIMENT overlay: Whisper AND Cohere on one time-sliced GPU (nvidia.com/gpu replicas >= 2).
+# Each language is served by exactly one model: cohere.languages -> Cohere, every other -> Whisper.
+# Game pools stay the full default set.
+asr:
+  backend: dual
+image:
+  tag: "v2.14.0-rc.4-dual-asr"
+gpu:
+  memoryUtilization: "0.35"   # Whisper share of the GPU
+cohere:
+  gpuMemoryUtilization: "0.30"
+  languages: ["en", "de", "es", "fr", "it", "pt", "pl", "nl", "ja", "ko", "ar", "zh"]
+  route:
+    enabled: true

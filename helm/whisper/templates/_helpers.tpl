@@ -59,7 +59,13 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- $required := .Values.game.requiredLanguage -}}
 {{- if not (get $phrases $required) -}}{{ fail "Choose game.requiredLanguage explicitly (installer: --language cs/sk/en); language must have challenge phrases" }}{{- end -}}
 {{- if not (get $languages $required) -}}{{ fail "Required language missing from languageInfo" }}{{- end -}}
-{{- if not (has .Values.asr.backend (list "whisper" "cohere")) -}}{{ fail "asr.backend must be whisper or cohere" }}{{- end -}}
+{{- if not (has .Values.asr.backend (list "whisper" "cohere" "dual")) -}}{{ fail "asr.backend must be whisper, cohere or dual" }}{{- end -}}
+{{- if eq .Values.asr.backend "dual" -}}
+{{- if not .Values.cohere.languages -}}{{ fail "asr.backend=dual requires cohere.languages" }}{{- end -}}
+{{- range $language := .Values.cohere.languages -}}
+{{- if not (has $language $.Values.cohere.supportedLanguages) -}}{{ fail (printf "cohere.languages %s is not supported by Cohere" $language) }}{{- end -}}
+{{- end -}}
+{{- end -}}
 {{- $supported := ternary .Values.cohere.supportedLanguages list (eq .Values.asr.backend "cohere") -}}
 {{- if and $supported (not (has $required $supported)) -}}{{ fail (printf "game.requiredLanguage %s is not supported by asr.backend=cohere" $required) }}{{- end -}}
 {{- range $difficulty := list "easy" "medium" "hard" -}}
@@ -87,5 +93,12 @@ http://{{ .Values.whisperApi.modelName }}-metrics.{{ include "whisper-ui.namespa
 {{- end -}}
 
 {{- define "whisper-ui.asrDisplayName" -}}
-{{- if eq .Values.asr.backend "cohere" -}}{{ .Values.cohere.displayName }}{{- else -}}{{ .Values.whisperApi.displayName }}{{- end -}}
+{{- if eq .Values.asr.backend "cohere" -}}{{ .Values.cohere.displayName }}{{- else if eq .Values.asr.backend "dual" -}}{{ .Values.whisperApi.displayName }} + {{ .Values.cohere.displayName }}{{- else -}}{{ .Values.whisperApi.displayName }}{{- end -}}
+{{- end -}}
+
+{{/* dual: languages routed to Cohere; every other language stays on Whisper. */}}
+{{- define "whisper-ui.asrRoutes" -}}
+{{- if eq .Values.asr.backend "dual" -}}
+{{- list (dict "url" (printf "http://%s.%s.svc.cluster.local:8080/v1/audio/transcriptions" .Values.cohere.servedModelName (include "whisper-ui.namespace" .)) "model" .Values.cohere.servedModelName "languages" .Values.cohere.languages) | toJson -}}
+{{- end -}}
 {{- end -}}

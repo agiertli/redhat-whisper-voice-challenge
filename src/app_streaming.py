@@ -50,6 +50,21 @@ DCGM_EXPORTER_URL = os.getenv('DCGM_EXPORTER_URL', 'http://nvidia-dcgm-exporter.
 WHISPER_NAMESPACE = os.getenv('WHISPER_NAMESPACE', 'whisper')
 THANOS_QUERIER_URL = os.getenv('THANOS_QUERIER_URL', 'https://thanos-querier.openshift-monitoring.svc.cluster.local:9091')
 
+# Optional per-language ASR routing (experiment): [{"url", "model", "languages"}].
+# Listed languages go to that backend; all others use WHISPER_API_URL/WHISPER_MODEL_NAME.
+ASR_LANGUAGE_TARGETS = {}
+for _route in json.loads(os.getenv('ASR_ROUTES', '') or '[]'):
+    for _language in _route['languages']:
+        if _language in ASR_LANGUAGE_TARGETS:
+            raise ValueError(f'ASR_ROUTES lists language {_language} more than once')
+        ASR_LANGUAGE_TARGETS[_language] = (_route['url'], _route['model'])
+
+
+def asr_target(language):
+    """Return (transcriptions URL, model name) serving this language."""
+    return ASR_LANGUAGE_TARGETS.get(language, (WHISPER_API_URL, WHISPER_MODEL_NAME))
+
+
 from urllib.parse import urlparse
 _parsed_url = urlparse(WHISPER_API_URL)
 VLLM_METRICS_URL = f"{_parsed_url.scheme}://{_parsed_url.netloc}/metrics"
@@ -673,9 +688,10 @@ def transcribe_stream():
 
     logger.info(f"[{request_id}] Request params - mode: {mode}, language: {language}")
 
-    # Determine endpoint based on mode
-    endpoint = WHISPER_API_URL.rsplit('/', 1)[0] + '/' + mode
-    logger.info(f"[{request_id}] Using endpoint: {endpoint}")
+    # Determine backend by language, endpoint by mode
+    asr_url, asr_model = asr_target(language)
+    endpoint = asr_url.rsplit('/', 1)[0] + '/' + mode
+    logger.info(f"[{request_id}] Using endpoint: {endpoint} (model {asr_model})")
 
     temp_input_path = None
 
@@ -704,7 +720,7 @@ def transcribe_stream():
         with open(temp_input_path, 'rb') as f:
             files = {'file': (filename, f, 'audio/wav')}
             data = {
-                'model': WHISPER_MODEL_NAME,
+                'model': asr_model,
                 'response_format': 'json',
                 'stream': 'true',  # Enable streaming
                 'stream_include_usage': 'true'
@@ -814,7 +830,8 @@ def transcribe_stream():
             mimetype='text/event-stream',
             headers={
                 'Cache-Control': 'no-cache',
-                'X-Accel-Buffering': 'no'
+                'X-Accel-Buffering': 'no',
+                'X-ASR-Model': asr_model
             }
         )
 

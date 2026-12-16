@@ -11,6 +11,9 @@ data:
   WHISPER_API_URL: "{{ include "whisper-ui.asrBaseUrl" . }}/audio/transcriptions"
   WHISPER_MODEL_NAME: {{ include "whisper-ui.asrModelName" . | quote }}
   MODEL_DISPLAY_NAME: {{ include "whisper-ui.asrDisplayName" . | quote }}
+  {{- if eq .Values.asr.backend "dual" }}
+  ASR_ROUTES: {{ include "whisper-ui.asrRoutes" . | quote }}
+  {{- end }}
   TOURNAMENT_ENABLED: {{ if hasKey .Values.tournament "enabled" }}{{ .Values.tournament.enabled | quote }}{{ else }}"true"{{ end }}
   REGISTRATION_MODE: {{ .Values.registration.mode | quote }}
   CONFERENCE_NAME: {{ .Values.conference.name | quote }}

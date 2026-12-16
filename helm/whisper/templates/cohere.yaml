@@ -1,4 +1,4 @@
-{{- if eq .Values.asr.backend "cohere" }}
+{{- if has .Values.asr.backend (list "cohere" "dual") }}
 # EXPERIMENTAL: Cohere Transcribe on the upstream vLLM image. Not a Red Hat supported runtime.
 # The kserve label lets the UI GPU-metrics lookup (by WHISPER_MODEL_NAME) find this pod.
 apiVersion: apps/v1
@@ -36,7 +36,7 @@ spec:
         - --served-model-name={{ .Values.cohere.servedModelName }}
         - --trust-remote-code
         - --port=8080
-        - --gpu-memory-utilization={{ .Values.gpu.memoryUtilization }}
+        - --gpu-memory-utilization={{ .Values.cohere.gpuMemoryUtilization | default .Values.gpu.memoryUtilization }}
         env:
         - {name: HF_HOME, value: /cache/hf}
         - {name: HOME, value: /cache/home}

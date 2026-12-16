@@ -46,7 +46,8 @@ whisperApi:
   displayName: "RedHatAI/whisper-large-v3-FP8-dynamic"
 
 # ASR backend: whisper (default, Red Hat AI Inference Server via KServe) or
-# cohere (EXPERIMENTAL, upstream vLLM image, 14 languages; Whisper is stopped).
+# cohere (EXPERIMENTAL, upstream vLLM image, 14 languages; Whisper is stopped) or
+# dual (both run; cohere.languages go to Cohere, all others to Whisper; needs GPU sharing).
 asr:
   backend: whisper
 
@@ -57,6 +58,10 @@ cohere:
   displayName: "CohereLabs/cohere-transcribe-2.0"
   # Render fails if a game/pool language is outside this list while backend=cohere.
   supportedLanguages: ["ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "vi", "zh"]
+  # dual mode only: languages routed to Cohere (each language is served by exactly one model).
+  languages: []
+  # Empty uses gpu.memoryUtilization; set both explicitly when sharing one GPU.
+  gpuMemoryUtilization: ""
   cacheSize: 40Gi
   route:
     enabled: false
