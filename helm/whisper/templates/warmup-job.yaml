@@ -1,3 +1,4 @@
+{{- if not .Values.asr.stopped }}
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -100,3 +101,4 @@ spec:
             cpu: 100m
             memory: 128Mi
       restartPolicy: Never
+{{- end }}
