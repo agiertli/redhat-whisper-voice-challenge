@@ -10,7 +10,7 @@ metadata:
     app: cohere-asr
     {{- include "whisper-ui.labels" . | nindent 4 }}
 spec:
-  replicas: 1
+  replicas: {{ if .Values.asr.stopped }}0{{ else }}1{{ end }}
   strategy:
     type: Recreate
   selector:

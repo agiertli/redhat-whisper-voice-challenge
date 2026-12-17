@@ -50,6 +50,8 @@ whisperApi:
 # dual (both run; cohere.languages go to Cohere, all others to Whisper; needs GPU sharing).
 asr:
   backend: whisper
+  # true = keep all ASR objects defined but run 0 pods (frees the GPU for other workloads).
+  stopped: false
 
 cohere:
   image: "docker.io/vllm/vllm-openai:cohere-asr-v2"
